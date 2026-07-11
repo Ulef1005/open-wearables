@@ -154,6 +154,13 @@ class SeriesType(str, Enum):
     garmin_skin_temperature = "garmin_skin_temperature"  # Skin temp deviation from baseline
     garmin_fitness_age = "garmin_fitness_age"  # Garmin fitness age estimate
     garmin_body_battery = "garmin_body_battery"  # Garmin body battery (0-100)
+    garmin_training_readiness = "garmin_training_readiness"  # Readiness score (0-100)
+    garmin_recovery_time = "garmin_recovery_time"  # Recovery time remaining (minutes)
+    garmin_acute_load = "garmin_acute_load"  # Acute training load (7-day)
+    garmin_endurance_score = "garmin_endurance_score"  # Endurance score
+    garmin_hill_score = "garmin_hill_score"  # Hill (strength+endurance) score
+    garmin_intensity_minutes_moderate = "garmin_intensity_minutes_moderate"  # daily moderate IM
+    garmin_intensity_minutes_vigorous = "garmin_intensity_minutes_vigorous"  # daily vigorous IM
 
     # =========================================================================
     # OTHER (IDs 500-)
@@ -167,6 +174,9 @@ class SeriesType(str, Enum):
     number_of_alcoholic_beverages = "number_of_alcoholic_beverages"
     nike_fuel = "nike_fuel"
     hydration = "hydration"
+    training_load_ctl = "training_load_ctl"      # Chronic Training Load (Fitness)
+    training_load_atl = "training_load_atl"      # Acute Training Load (Fatigue)
+    training_load_form = "training_load_form"    # Form / Training Stress Balance (CTL-ATL)
 
 
 # =============================================================================
@@ -297,6 +307,13 @@ SERIES_TYPE_DEFINITIONS: list[tuple[int, SeriesType, str]] = [
     (221, SeriesType.garmin_skin_temperature, "celsius"),  # kept for backwards compatibility
     (222, SeriesType.garmin_fitness_age, "years"),
     (223, SeriesType.garmin_body_battery, "percent"),
+    (224, SeriesType.garmin_training_readiness, "score"),
+    (225, SeriesType.garmin_recovery_time, "minutes"),
+    (226, SeriesType.garmin_acute_load, "load"),
+    (227, SeriesType.garmin_endurance_score, "score"),
+    (228, SeriesType.garmin_hill_score, "score"),
+    (229, SeriesType.garmin_intensity_minutes_moderate, "minutes"),
+    (230, SeriesType.garmin_intensity_minutes_vigorous, "minutes"),
     # -------------------------------------------------------------------------
     # OTHER (IDs 500-)
     # -------------------------------------------------------------------------
@@ -308,6 +325,9 @@ SERIES_TYPE_DEFINITIONS: list[tuple[int, SeriesType, str]] = [
     (505, SeriesType.number_of_alcoholic_beverages, "count"),
     (506, SeriesType.nike_fuel, "count"),
     (507, SeriesType.hydration, "mL"),
+    (900, SeriesType.training_load_ctl, "load"),
+    (901, SeriesType.training_load_atl, "load"),
+    (902, SeriesType.training_load_form, "load"),
 ]
 
 
@@ -358,6 +378,7 @@ _CATEGORY_RANGES: list[tuple[range, str]] = [
     (range(200, 220), "Environmental"),
     (range(220, 240), "Provider-Specific"),
     (range(500, 600), "Other"),
+    (range(900, 920), "Training Load"),
 ]
 
 SERIES_TYPE_CATEGORY_BY_ENUM: dict[SeriesType, str] = {}

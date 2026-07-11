@@ -144,6 +144,12 @@ async def get_workout_events(
                     "max_heart_rate_bpm": record.get("max_heart_rate_bpm"),
                     "avg_pace_sec_per_km": record.get("avg_pace_sec_per_km"),
                     "elevation_gain_meters": record.get("elevation_gain_meters"),
+                    "name": record.get("name"),
+                    "description": record.get("description"),
+                    "rpe": record.get("rpe"),
+                    "feel": record.get("feel"),
+                    "weather_temp_c": record.get("weather_temp_c"),
+                    "training_load": record.get("training_load"),
                     "source": source.get("provider") if isinstance(source, dict) else source,
                 }
             )

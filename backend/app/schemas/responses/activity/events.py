@@ -15,6 +15,11 @@ class Workout(BaseModel):
     id: UUID
     type: str  # Should be WorkoutType enum ideally
     name: str | None = Field(None, example="Morning Run")
+    description: str | None = None
+    rpe: float | None = None
+    feel: int | None = None
+    weather_temp_c: float | None = None
+    training_load: int | None = None
     start_time: datetime
     end_time: datetime
     zone_offset: str | None = None

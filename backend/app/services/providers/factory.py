@@ -2,6 +2,8 @@ from app.schemas.enums import ProviderName
 from app.services.providers.apple.strategy import AppleStrategy
 from app.services.providers.base_strategy import BaseProviderStrategy
 from app.services.providers.fitbit.strategy import FitbitStrategy
+from app.services.providers.intervals_icu.strategy import IntervalsIcuStrategy
+from app.services.providers.garminconnect.strategy import GarminconnectStrategy
 from app.services.providers.garmin.strategy import GarminStrategy
 from app.services.providers.google.strategy import GoogleStrategy
 from app.services.providers.oura.strategy import OuraStrategy
@@ -35,6 +37,10 @@ class ProviderFactory:
 
             case ProviderName.OURA.value:
                 return OuraStrategy()
+            case ProviderName.INTERVALS_ICU.value:
+                return IntervalsIcuStrategy()
+            case ProviderName.GARMINCONNECT.value:
+                return GarminconnectStrategy()
             case ProviderName.STRAVA.value:
                 return StravaStrategy()
             case ProviderName.FITBIT.value:

@@ -31,6 +31,14 @@ class EventRecordDetailBase(BaseModel):
     elev_high: Decimal | None = None
     elev_low: Decimal | None = None
 
+    # Workout enrichment (intervals.icu)
+    name: str | None = None
+    description: str | None = None
+    perceived_exertion: Decimal | None = None
+    feel: int | None = None
+    average_weather_temp: Decimal | None = None
+    icu_training_load: int | None = None
+
     # Sleep-specific fields
     sleep_total_duration_minutes: int | None = None
     sleep_time_in_bed_minutes: int | None = None

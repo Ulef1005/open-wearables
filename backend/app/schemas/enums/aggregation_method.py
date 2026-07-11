@@ -105,6 +105,13 @@ AGGREGATION_METHOD_BY_TYPE: dict[SeriesType, AggregationMethod] = {
     SeriesType.garmin_skin_temperature: AggregationMethod.AVG,
     SeriesType.garmin_fitness_age: AggregationMethod.AVG,
     SeriesType.garmin_body_battery: AggregationMethod.AVG,
+    SeriesType.garmin_training_readiness: AggregationMethod.AVG,
+    SeriesType.garmin_recovery_time: AggregationMethod.AVG,
+    SeriesType.garmin_acute_load: AggregationMethod.AVG,
+    SeriesType.garmin_endurance_score: AggregationMethod.AVG,
+    SeriesType.garmin_hill_score: AggregationMethod.AVG,
+    SeriesType.garmin_intensity_minutes_moderate: AggregationMethod.SUM,
+    SeriesType.garmin_intensity_minutes_vigorous: AggregationMethod.SUM,
     # ── Other ──
     SeriesType.electrodermal_activity: AggregationMethod.AVG,
     SeriesType.push_count: AggregationMethod.SUM,

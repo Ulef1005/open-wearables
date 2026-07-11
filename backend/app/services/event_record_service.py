@@ -725,7 +725,12 @@ class EventRecordService(
             workout = Workout(
                 id=record.id,
                 type=record.type or "unknown",
-                name=None,  # Not in EventRecord currently
+                name=details.name if details else None,
+                description=details.description if details else None,
+                rpe=float(details.perceived_exertion) if details and details.perceived_exertion is not None else None,
+                feel=details.feel if details else None,
+                weather_temp_c=float(details.average_weather_temp) if details and details.average_weather_temp is not None else None,
+                training_load=details.icu_training_load if details else None,
                 start_time=record.start_datetime,
                 end_time=record.end_datetime,
                 zone_offset=record.zone_offset,
@@ -789,7 +794,12 @@ class EventRecordService(
         return WorkoutDetailed(
             id=record.id,
             type=record.type or "unknown",
-            name=None,
+            name=details.name if details else None,
+            description=details.description if details else None,
+            rpe=float(details.perceived_exertion) if details and details.perceived_exertion is not None else None,
+            feel=details.feel if details else None,
+            weather_temp_c=float(details.average_weather_temp) if details and details.average_weather_temp is not None else None,
+            training_load=details.icu_training_load if details else None,
             start_time=record.start_datetime,
             end_time=record.end_datetime,
             zone_offset=record.zone_offset,

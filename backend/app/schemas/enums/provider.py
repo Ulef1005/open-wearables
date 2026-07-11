@@ -15,6 +15,8 @@ class ProviderName(str, Enum):
     OURA = "oura"
     FITBIT = "fitbit"
     ULTRAHUMAN = "ultrahuman"
+    INTERVALS_ICU = "intervals_icu"
+    GARMINCONNECT = "garminconnect"
     UNKNOWN = "unknown"
     INTERNAL = "internal"
 
