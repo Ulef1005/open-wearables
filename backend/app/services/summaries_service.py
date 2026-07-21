@@ -20,6 +20,7 @@ from app.repositories.device_type_priority_repository import DeviceTypePriorityR
 from app.repositories.health_score_repository import HealthScoreRepository
 from app.repositories.user_repository import UserRepository
 from app.schemas.enums import (
+    HealthScoreCategory,
     ProviderName,
     SeriesType,
     get_series_type_id,
@@ -111,12 +112,21 @@ class SummariesService:
         user_id: UUID,
         results: list[dict] | list,
         date_key: str = "activity_date",
+        priority_override: dict[ProviderName, int] | None = None,
     ) -> list[dict] | list:
         """Filter results to highest priority source per date.
 
         Args:
             results: List of dicts with date, source (provider), device_model
             date_key: Key name for date field (activity_date or sleep_date)
+            priority_override: Optional per-call override merged over the global
+                provider_priority table (override wins on conflict). Use this for a
+                metric type that needs a different provider preference than the global
+                default WITHOUT touching the shared, API-exposed provider_priority table
+                that recovery/activity summaries also rely on -- e.g. garminconnect's
+                richer sleep data (stages) should win for sleep specifically, even though
+                intervals_icu correctly stays preferred everywhere else (Strava-merged
+                activities, per-activity weather, RPE/description enrichment).
 
         Returns:
             Filtered list with only highest priority entry per date
@@ -125,6 +135,8 @@ class SummariesService:
             return results
 
         provider_order = ProviderPriorityRepository(ProviderPriority).get_priority_order(db_session)
+        if priority_override:
+            provider_order = {**provider_order, **priority_override}
         device_type_order = DeviceTypePriorityRepository().get_priority_order(db_session)
 
         # Group results by date
@@ -270,7 +282,12 @@ class SummariesService:
         results = self.event_record_repo.get_sleep_summaries(db_session, user_id, start_date, end_date, cursor, limit)
 
         # Filter by priority to get best source per date
-        results = self._filter_by_priority(db_session, user_id, results, date_key="sleep_date")
+        # garminconnect wins for sleep specifically (stages + native score; intervals_icu's
+        # sleep window is synthesized, not real) -- global priority elsewhere is unaffected.
+        results = self._filter_by_priority(
+            db_session, user_id, results, date_key="sleep_date",
+            priority_override={ProviderName.GARMINCONNECT: 0},
+        )
 
         # Check if there's more data
         has_more = len(results) > limit
@@ -346,6 +363,53 @@ class SummariesService:
                         sleep_end=sleep_end,
                     )
 
+            # OW's own computed sleep score, keyed 1:1 to this specific sleep record.
+            score: int | None = None
+            record_id = result.get("record_id")
+            if record_id is not None:
+                ow_score = (
+                    db_session.query(HealthScore)
+                    .filter(
+                        HealthScore.sleep_record_id == record_id,
+                        HealthScore.category == HealthScoreCategory.SLEEP,
+                    )
+                    .first()
+                )
+                if ow_score is not None and ow_score.value is not None:
+                    score = round(ow_score.value)
+
+            # Garmin's own native score -- a daily timeseries sample (garminconnect provider
+            # only), recorded at the sleep session's *start* (bedtime), which can fall on the
+            # calendar day BEFORE sleep_date (wake-date labeling) depending on which provider's
+            # record won priority filtering for this night. A tight sleep_start/sleep_end window
+            # from the *winning* record is unreliable here -- intervals.icu's sleep window is
+            # synthesized (nominal 06:00 wake), not the garminconnect provider's real timestamps,
+            # so search a generous fixed window around sleep_date instead of trusting the winner's
+            # own start/end.
+            garmin_score: int | None = None
+            sleep_date_val = result.get("sleep_date")
+            if sleep_date_val is not None:
+                try:
+                    # Noon-to-noon window: any real bedtime (even a very late one) falls
+                    # strictly between noon-yesterday and noon-today, and this span can never
+                    # contain two different nights' bedtimes -- unlike a wider window, which
+                    # risks averaging two nights' scores together.
+                    midnight = datetime.combine(sleep_date_val, datetime.min.time()).replace(tzinfo=timezone.utc)
+                    window_start = midnight - timedelta(hours=12)
+                    window_end = midnight + timedelta(hours=12)
+                    garmin_avg = self.data_point_repo.get_averages_for_time_range(
+                        db_session, user_id, window_start, window_end, [SeriesType.garmin_sleep_score],
+                    )
+                    gv = garmin_avg.get(SeriesType.garmin_sleep_score)
+                    garmin_score = round(gv) if gv is not None else None
+                except Exception as e:
+                    log_structured(
+                        self.logger,
+                        "warning",
+                        f"Failed to fetch garmin_sleep_score for sleep: {e}",
+                        sleep_date=str(sleep_date_val),
+                    )
+
             summary = SleepSummary(
                 date=result["sleep_date"],
                 source=SourceMetadata(provider=result["source"] or "unknown", device=result.get("device_model")),
@@ -355,6 +419,8 @@ class SummariesService:
                 time_in_bed_minutes=result.get("time_in_bed_minutes"),
                 efficiency_percent=result.get("efficiency_percent"),
                 stages=stages,
+                score=score,
+                garmin_score=garmin_score,
                 nap_count=result.get("nap_count"),
                 nap_duration_minutes=result.get("nap_duration_minutes"),
                 avg_heart_rate_bpm=avg_hr,

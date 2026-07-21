@@ -73,6 +73,9 @@ FITNESS_AGE_SERIES = SeriesType.garmin_fitness_age
 ENDURANCE_SERIES = SeriesType.garmin_endurance_score
 HILL_SERIES = SeriesType.garmin_hill_score
 
+# get_sleep_data(day).dailySleepDTO.sleepScores.overall.value -- Garmin native sleep score (0-100).
+SLEEP_SCORE_SERIES = SeriesType.garmin_sleep_score
+
 # --- slice 3: intraday sample streams (is_daily_total=False, at real timestamps) ---
 # Only fetched for days within this age (older backfill days stay daily-only so the
 # 7-yr history doesn't explode into millions of intraday rows).
@@ -94,6 +97,7 @@ TIMESERIES: frozenset[SeriesType] = frozenset(
         FITNESS_AGE_SERIES,
         ENDURANCE_SERIES,
         HILL_SERIES,
+        SLEEP_SCORE_SERIES,
         INTRADAY_HR_SERIES,  # the rest of the intraday types already appear above
     }
 )

@@ -161,6 +161,7 @@ class SeriesType(str, Enum):
     garmin_hill_score = "garmin_hill_score"  # Hill (strength+endurance) score
     garmin_intensity_minutes_moderate = "garmin_intensity_minutes_moderate"  # daily moderate IM
     garmin_intensity_minutes_vigorous = "garmin_intensity_minutes_vigorous"  # daily vigorous IM
+    garmin_sleep_score = "garmin_sleep_score"  # Garmin native overall sleep score (0-100), sleepScores.overall.value
 
     # =========================================================================
     # OTHER (IDs 500-)
@@ -314,6 +315,7 @@ SERIES_TYPE_DEFINITIONS: list[tuple[int, SeriesType, str]] = [
     (228, SeriesType.garmin_hill_score, "score"),
     (229, SeriesType.garmin_intensity_minutes_moderate, "minutes"),
     (230, SeriesType.garmin_intensity_minutes_vigorous, "minutes"),
+    (231, SeriesType.garmin_sleep_score, "score"),
     # -------------------------------------------------------------------------
     # OTHER (IDs 500-)
     # -------------------------------------------------------------------------

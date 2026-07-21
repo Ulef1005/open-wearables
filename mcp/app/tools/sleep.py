@@ -49,7 +49,10 @@ async def get_sleep_summary(
                     "start_datetime": "2026-01-11T23:15:00+00:00",
                     "end_datetime": "2026-01-12T07:30:00+00:00",
                     "duration_minutes": 495,
-                    "source": "whoop"
+                    "source": "whoop",
+                    "score": 78,
+                    "garmin_score": 84,
+                    "stages": {"deep_minutes": 67, "light_minutes": 332, "rem_minutes": 123, "awake_minutes": 0}
                 }
             ],
             "summary": {
@@ -71,6 +74,12 @@ async def get_sleep_summary(
         - start_datetime and end_datetime are full ISO 8601 timestamps. Sleep typically
           spans midnight, so end_datetime is often the day after start_datetime.
         - The 'source' field indicates which wearable provided the data (whoop, garmin, etc.)
+        - 'score' is OW's own computed sleep score (duration-dominated unless stage data exists for
+          that night). 'garmin_score' is Garmin's own native score, only present when the garminconnect
+          provider is the source -- these are two DIFFERENT scoring methodologies, do not average them.
+        - 'stages' (deep/light/rem/awake minutes) is only present when the source provider captured
+          stage-level data (garminconnect does; intervals.icu is duration-only). Null when absent -- do
+          not assume light sleep from a missing value.
     """
     try:
         # Fetch user details
@@ -110,6 +119,9 @@ async def get_sleep_summary(
                     "end_datetime": normalize_datetime(record.get("end_time")),
                     "duration_minutes": duration,
                     "source": source.get("provider") if isinstance(source, dict) else source,
+                    "score": record.get("score"),
+                    "garmin_score": record.get("garmin_score"),
+                    "stages": record.get("stages"),
                 }
             )
 

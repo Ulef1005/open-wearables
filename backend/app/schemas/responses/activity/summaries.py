@@ -56,6 +56,8 @@ class SleepSummary(BaseModel):
     time_in_bed_minutes: int | None = Field(None, description="Total time in bed excluding naps", example=480)
     efficiency_percent: float | None = Field(None, ge=0, le=100, example=89.5)
     stages: SleepStagesSummary | None = None
+    score: int | None = Field(None, description="OW-computed sleep score (0-100), duration-dominated unless stage data is present", example=78)
+    garmin_score: int | None = Field(None, description="Garmin's own native overall sleep score (0-100), when the garminconnect provider is the source for this night", example=84)
     interruptions_count: int | None = None
     nap_count: int | None = Field(None, description="Number of naps taken", example=1)
     nap_duration_minutes: int | None = Field(None, description="Total nap duration", example=30)
