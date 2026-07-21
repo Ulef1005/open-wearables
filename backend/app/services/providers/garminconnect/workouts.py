@@ -20,6 +20,8 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
+from sqlalchemy import text
+
 from app.constants.workout_types.garmin import get_unified_workout_type
 from app.database import DbSession
 from app.schemas.model_crud.activities import (
@@ -153,13 +155,31 @@ class GarminconnectWorkouts(BaseWorkoutsTemplate):
 
         return record, detail
 
+    def _existing_external_ids(self, db: DbSession, user_id: UUID) -> set[str]:
+        """external_ids already stored for garminconnect workouts -- makes load_data
+        idempotent (safe to re-run/resume/overlap) since event_record has no upsert path
+        of its own (a plain create(), and a unique index on
+        (data_source_id, start_datetime, end_datetime) that would otherwise raise on a
+        re-run). event_record has no user_id column (association is via data_source_id);
+        source_name + category scope this correctly for this single-user store. Queried
+        once per load_data call, not per activity."""
+        rows = db.execute(
+            text(
+                "select external_id from event_record "
+                "where category = 'workout' "
+                "and source_name = 'garminconnect' and external_id is not null"
+            ),
+        ).all()
+        return {r[0] for r in rows}
+
     def load_data(
         self,
         db: DbSession,
         user_id: UUID,
         **kwargs: Any,
     ) -> int:
-        """Fetch activities in a date range and create EventRecord + detail. Returns count stored."""
+        """Fetch activities in a date range and create EventRecord + detail for any not
+        already stored. Returns count of NEWLY stored activities (idempotent)."""
         start = kwargs.get("start") or kwargs.get("start_date")
         end = kwargs.get("end") or kwargs.get("end_date")
 
@@ -175,6 +195,7 @@ class GarminconnectWorkouts(BaseWorkoutsTemplate):
         end_dt = _coerce(end, now)
 
         raw_activities = self.get_workouts(db, user_id, start_dt, end_dt)
+        existing = self._existing_external_ids(db, user_id)
 
         count = 0
         for raw in raw_activities:
@@ -189,10 +210,15 @@ class GarminconnectWorkouts(BaseWorkoutsTemplate):
                     activity_id=str(raw.get("activityId")) if isinstance(raw, dict) else None,
                 )
                 continue
+            ext_id = str(raw["activityId"]) if raw.get("activityId") is not None else None
+            if ext_id is not None and ext_id in existing:
+                continue  # already stored -- resume/overlap safe
             record, detail = self._normalize_workout(raw, user_id)
             created_record = event_record_service.create(db, record)
             detail_for_record = detail.model_copy(update={"record_id": created_record.id})
             event_record_service.create_detail(db, detail_for_record)
+            if ext_id is not None:
+                existing.add(ext_id)
             count += 1
 
         return count
