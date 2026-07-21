@@ -1,7 +1,7 @@
 from sqlalchemy import Index, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.mappings import FKEventRecordDetail, json_binary, numeric_5_2, numeric_10_3, str_255
+from app.mappings import FKEventRecordDetail, json_binary, numeric_5_2, numeric_10_3, str_32, str_64, str_255
 
 from .event_record_detail import EventRecordDetail
 
@@ -58,6 +58,19 @@ class WorkoutDetails(EventRecordDetail):
     feel: Mapped[int | None]  # Garmin post-activity rating 1-5
     average_weather_temp: Mapped[numeric_5_2 | None]  # deg C
     icu_training_load: Mapped[int | None]  # per-activity TSS
+
+    # Race + load-metric enrichment (intervals.icu) -- training-effectiveness-predictor
+    # Phase 1 step 0 (2026-07-21): race ground truth + the per-activity load cross-check.
+    is_race: Mapped[bool | None]  # intervals.icu's own `race` flag
+    sub_type: Mapped[str_32 | None]  # e.g. "RACE"
+    pace: Mapped[numeric_5_2 | None]
+    gap: Mapped[numeric_5_2 | None]  # grade-adjusted pace
+    trimp: Mapped[numeric_10_3 | None]
+    hr_load: Mapped[int | None]
+    power_load: Mapped[int | None]
+    pace_load: Mapped[int | None]
+    hr_load_type: Mapped[str_32 | None]  # e.g. "HRSS" -- which method computed hr_load
+    strava_id: Mapped[str_64 | None]  # provenance: traces back to Strava
 
     segments: Mapped[json_binary | None]
     hr_zones: Mapped[json_binary | None]

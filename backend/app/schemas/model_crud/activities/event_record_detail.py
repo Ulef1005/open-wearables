@@ -39,6 +39,20 @@ class EventRecordDetailBase(BaseModel):
     average_weather_temp: Decimal | None = None
     icu_training_load: int | None = None
 
+    # Race + load-metric enrichment (intervals.icu) -- added for the
+    # training-effectiveness-predictor project (Phase 1 step 0, 2026-07-21):
+    # race ground truth + the per-activity load cross-check (hr/power/pace/trimp).
+    is_race: bool | None = None
+    sub_type: str | None = None
+    pace: Decimal | None = None
+    gap: Decimal | None = None  # grade-adjusted pace
+    trimp: Decimal | None = None
+    hr_load: int | None = None
+    power_load: int | None = None
+    pace_load: int | None = None
+    hr_load_type: str | None = None  # e.g. "HRSS" -- which method computed hr_load
+    strava_id: str | None = None  # provenance: traces intervals.icu activities back to Strava
+
     # Sleep-specific fields
     sleep_total_duration_minutes: int | None = None
     sleep_time_in_bed_minutes: int | None = None

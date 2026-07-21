@@ -1,9 +1,11 @@
 """intervals.icu activities -> workouts (EventRecord + EventRecordDetail).
 
 Fetches activity summaries via client.get_activities (HTTP Basic, static API key)
-rather than the OAuth-based _make_api_request. Numeric-core mapping only; enrichment
-fields (name, description, weather, training load, RPE) are intentionally not stored
-yet — they have no schema home and are deferred to a later decision.
+rather than the OAuth-based _make_api_request. Numeric-core mapping plus enrichment
+(name, description, weather, training load, RPE) and, since 2026-07-21, race ground
+truth (is_race, sub_type) and the per-activity load-metric cross-check (pace, gap,
+trimp, hr_load/power_load/pace_load + hr_load_type, strava_id) -- added for the
+training-effectiveness-predictor project's Phase 0 audit findings.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -141,6 +143,10 @@ class IntervalsIcuWorkouts(BaseWorkoutsTemplate):
         if rpe is None:
             rpe = raw_workout.get("perceived_exertion")
 
+        # Race ground truth + per-activity load-metric cross-check (training-effectiveness-
+        # predictor Phase 1 step 0, 2026-07-21) -- see workout_race_and_load_columns migration.
+        strava_id = raw_workout.get("strava_id")
+
         detail = EventRecordDetailCreate(
             record_id=workout_id,
             name=raw_workout.get("name"),
@@ -149,6 +155,16 @@ class IntervalsIcuWorkouts(BaseWorkoutsTemplate):
             feel=raw_workout.get("feel"),
             average_weather_temp=self._dec(raw_workout.get("average_weather_temp")),
             icu_training_load=raw_workout.get("icu_training_load"),
+            is_race=raw_workout.get("race"),
+            sub_type=raw_workout.get("sub_type"),
+            pace=self._dec(raw_workout.get("pace")),
+            gap=self._dec(raw_workout.get("gap")),
+            trimp=self._dec(raw_workout.get("trimp")),
+            hr_load=raw_workout.get("hr_load"),
+            power_load=raw_workout.get("power_load"),
+            pace_load=raw_workout.get("pace_load"),
+            hr_load_type=raw_workout.get("hr_load_type"),
+            strava_id=str(strava_id) if strava_id is not None else None,
             **metrics,
         )
 
