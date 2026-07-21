@@ -7,6 +7,7 @@ from app.services.providers.base_strategy import (
 )
 from app.services.providers.garminconnect import coverage
 from app.services.providers.garminconnect.data_247 import GarminconnectData247
+from app.services.providers.garminconnect.workouts import GarminconnectWorkouts
 
 
 class GarminconnectStrategy(BaseProviderStrategy):
@@ -18,7 +19,17 @@ class GarminconnectStrategy(BaseProviderStrategy):
         self.data_247 = GarminconnectData247(
             provider_name=self.name, api_base_url=self.api_base_url, oauth=None,
         )
-        # slice 1: no workouts handler (activities are fed via the intervals.icu provider)
+        # Workouts (2026-07-21): activities, incl. Garmin's own EPOC-based per-activity
+        # load (activityTrainingLoad) -- an independent cross-check against intervals.icu's
+        # hr_load/power_load/pace_load. Stored as its own row, never merged with the
+        # intervals.icu row for the same session (same coexist pattern as sleep).
+        self.workouts = GarminconnectWorkouts(
+            workout_repo=self.workout_repo,
+            connection_repo=self.connection_repo,
+            provider_name=self.name,
+            api_base_url=self.api_base_url,
+            oauth=None,
+        )
 
     @property
     def name(self) -> str:
@@ -36,7 +47,7 @@ class GarminconnectStrategy(BaseProviderStrategy):
     def coverage(self) -> ProviderCoverage:
         return ProviderCoverage(
             timeseries=coverage.TIMESERIES,
-            workout_fields=frozenset(),
+            workout_fields=coverage.WORKOUT_FIELDS,
             sleep_fields=frozenset(),
             health_scores=frozenset(),
         )

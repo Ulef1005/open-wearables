@@ -76,6 +76,26 @@ HILL_SERIES = SeriesType.garmin_hill_score
 # get_sleep_data(day).dailySleepDTO.sleepScores.overall.value -- Garmin native sleep score (0-100).
 SLEEP_SCORE_SERIES = SeriesType.garmin_sleep_score
 
+# --- workouts (2026-07-21): get_activities_by_date -> EventRecord (category=workout) ---
+# Standard metrics + Garmin's own per-activity EPOC-based load (activityTrainingLoad,
+# aerobic/anaerobicTrainingEffect) -- an independent cross-check against intervals.icu's
+# hr_load/power_load/pace_load. See training-effectiveness-predictor Phase 1 step 0.
+WORKOUT_FIELDS: frozenset[str] = frozenset({
+    "heart_rate_avg",
+    "heart_rate_max",
+    "distance",
+    "average_speed",
+    "max_speed",
+    "total_elevation_gain",
+    "energy_burned",
+    "average_cadence",
+    "moving_time_seconds",
+    "name",
+    "garmin_training_load",
+    "aerobic_training_effect",
+    "anaerobic_training_effect",
+})
+
 # --- slice 3: intraday sample streams (is_daily_total=False, at real timestamps) ---
 # Only fetched for days within this age (older backfill days stay daily-only so the
 # 7-yr history doesn't explode into millions of intraday rows).

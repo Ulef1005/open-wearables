@@ -72,6 +72,12 @@ class WorkoutDetails(EventRecordDetail):
     hr_load_type: Mapped[str_32 | None]  # e.g. "HRSS" -- which method computed hr_load
     strava_id: Mapped[str_64 | None]  # provenance: traces back to Strava
 
+    # Per-activity load (garminconnect) -- an independent (EPOC-based) cross-check against
+    # hr_load/power_load/pace_load above. Added 2026-07-21, same project.
+    garmin_training_load: Mapped[numeric_10_3 | None]  # activityTrainingLoad (EPOC/Firstbeat)
+    aerobic_training_effect: Mapped[numeric_5_2 | None]
+    anaerobic_training_effect: Mapped[numeric_5_2 | None]
+
     segments: Mapped[json_binary | None]
     hr_zones: Mapped[json_binary | None]
     power_zones: Mapped[json_binary | None]

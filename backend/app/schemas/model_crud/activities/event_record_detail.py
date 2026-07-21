@@ -53,6 +53,12 @@ class EventRecordDetailBase(BaseModel):
     hr_load_type: str | None = None  # e.g. "HRSS" -- which method computed hr_load
     strava_id: str | None = None  # provenance: traces intervals.icu activities back to Strava
 
+    # Per-activity load (garminconnect) -- an independent (EPOC-based) cross-check against
+    # the intervals.icu hr_load/power_load/pace_load above. Added 2026-07-21, same project.
+    garmin_training_load: Decimal | None = None  # activityTrainingLoad (EPOC/Firstbeat)
+    aerobic_training_effect: Decimal | None = None
+    anaerobic_training_effect: Decimal | None = None
+
     # Sleep-specific fields
     sleep_total_duration_minutes: int | None = None
     sleep_time_in_bed_minutes: int | None = None
