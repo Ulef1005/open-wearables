@@ -31,6 +31,30 @@ from app.utils.structured_logging import log_structured
 class IntervalsIcuWorkouts(BaseWorkoutsTemplate):
     """intervals.icu activities handler. REST pull, API-key (HTTP Basic) auth."""
 
+    # Fields intervals.icu can still change after an activity has been imported, and which
+    # a re-sync must therefore refresh on the stored row. The numeric core (HR, distance,
+    # speed, watts, calories, cadence) comes from the uploaded FIT file and does not change,
+    # so it is deliberately absent. Sleep and garminconnect columns share the detail schema
+    # but belong to other providers -- never write them from here.
+    REFRESHABLE_DETAIL_FIELDS = (
+        "name",
+        "description",
+        "perceived_exertion",
+        "feel",
+        "average_weather_temp",
+        "icu_training_load",
+        "is_race",
+        "sub_type",
+        "pace",
+        "gap",
+        "trimp",
+        "hr_load",
+        "power_load",
+        "pace_load",
+        "hr_load_type",
+        "strava_id",
+    )
+
     def _api_key(self, db: DbSession, user_id: UUID) -> str:
         conn = self.connection_repo.get_active_connection(db, user_id, ProviderName.INTERVALS_ICU.value)
         if not conn or not conn.access_token:
@@ -209,7 +233,33 @@ class IntervalsIcuWorkouts(BaseWorkoutsTemplate):
             record, detail = self._normalize_workout(raw, user_id)
             created_record = event_record_service.create(db, record)
             detail_for_record = detail.model_copy(update={"record_id": created_record.id})
-            event_record_service.create_detail(db, detail_for_record)
+
+            # event_record_service.create() is insert-once: on the unique
+            # (data_source_id, start_datetime, end_datetime) index it rolls the INSERT back
+            # and returns the stored row unchanged. A plain create_detail() here is then
+            # swallowed as a duplicate, so anything edited on intervals.icu after an
+            # activity was first imported -- renames, the Hevy set/rep breakdown that
+            # arrives via Strava, RPE/feel filled in later, load metrics recomputed on a
+            # zone change -- stays invisible to the store forever. Upsert instead.
+            existing_detail = event_record_service.event_record_detail_repo.get_by_record_id(
+                db,
+                created_record.id,
+            )
+            if existing_detail is None:
+                event_record_service.create_detail(db, detail_for_record)
+            else:
+                refreshed = {
+                    field: value
+                    for field in self.REFRESHABLE_DETAIL_FIELDS
+                    if (value := getattr(detail_for_record, field, None)) is not None
+                }
+                if refreshed:
+                    event_record_service.event_record_detail_repo.update_workout_fields(
+                        db,
+                        created_record.id,
+                        refreshed,
+                    )
+                    db.commit()
             count += 1
 
         return count
