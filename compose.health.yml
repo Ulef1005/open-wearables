@@ -1,5 +1,5 @@
-# Health Space deployment of open-wearables — trimmed + hardened, + web UI.
-# app/frontend join the external stack_default net so Caddy proxies them by name;
+# Health Space deployment of open-wearables — trimmed + hardened (web UI dropped 2026-10-22).
+# app joins the external stack_default net so Uptime Kuma probes it by name;
 # app keeps its 127.0.0.1:8000 host binding for the local MCP. db/redis internal-only.
 services:
   db:
@@ -61,18 +61,6 @@ services:
     environment: [DB_HOST=db, REDIS_HOST=redis]
     volumes: ["./.garmin-token:/garmin-token"]   # garminconnect provider token cache (rw)
     depends_on: [redis, db, app]
-    restart: unless-stopped
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-      args: { VITE_API_URL: https://fitness.weihbold.com }
-    image: open-wearables-frontend:latest
-    pull_policy: never
-    container_name: ow-frontend
-    networks: [default, stack]
-    depends_on: [app]
     restart: unless-stopped
 
 networks:
